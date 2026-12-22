@@ -20,6 +20,7 @@
 
 namespace fs = std::filesystem;
 
+//RAII guard for sockets
 struct SocketGuard {
     int fd;
     explicit SocketGuard(int f) : fd(f) {}
@@ -29,6 +30,7 @@ struct SocketGuard {
     SocketGuard(SocketGuard&& other) noexcept : fd(other.fd) { other.fd = -1; }
 };
 
+//race-free logging function
 namespace {
     std::mutex log_mutex;
 
@@ -38,6 +40,7 @@ namespace {
     }
 }
 
+//repeatedly calls send until 'len' bytes are sent
 bool send_all(int fd, const void* buf, std::size_t len) {
 
     const char* ptr = static_cast<const char*>(buf);
@@ -57,6 +60,7 @@ bool send_all(int fd, const void* buf, std::size_t len) {
     return true;
 }
 
+//repeatedly calls recv until 'len' bytes are sent
 bool recv_all(int fd, void* buf, std::size_t len) {
     char* ptr = static_cast<char*>(buf);
     std::size_t total_recvd = 0;
@@ -73,11 +77,14 @@ bool recv_all(int fd, void* buf, std::size_t len) {
     return true;
 }
 
+//send 1-byte status object
 void send_status(int fd, Status status) {
     auto code = static_cast<std::uint8_t>(status);
     send_all(fd, &code, sizeof(code));
 }
 
+//communicates with the client to send the requested hash
+//Note: wrapped in try-catch block because uncatched error will terminate the process, not just the thread
 void handle_client(SocketGuard client_fd_guard, const fs::path& cache_dir) {
     try
     {
@@ -137,6 +144,7 @@ void handle_client(SocketGuard client_fd_guard, const fs::path& cache_dir) {
     }
 }
 
+//calls accept on requests on port and spins up a thread to handle it
 void run_peer_server(std::uint16_t port, const fs::path& cache_dir) {
 
     fs::create_directories(cache_dir);
@@ -183,6 +191,7 @@ void run_peer_server(std::uint16_t port, const fs::path& cache_dir) {
     }
 }
 
+//client side protocol for asking for a file by hash from a particular host:port
 void fetch_from_peer(const std::string& host, std::uint16_t port, const std::string& hash, const fs::path& cache_dir) {
     
     if(!is_valid_sha256(hash)) throw std::invalid_argument("Invalid Hash");
@@ -253,6 +262,7 @@ void fetch_from_peer(const std::string& host, std::uint16_t port, const std::str
     std::cout << "Fetched " << hash << " into " << cache_dir.c_str() << '\n';
 }
 
+//loops through the peers in the vector and gets file from the first one that has
 void fetch_from_mesh(const std::vector<PeerEndpoint>& peers, const std::string& hash, const fs::path& cache_dir){
     
     if(!is_valid_sha256(hash)) throw std::invalid_argument("Invalid Hash");

@@ -3,6 +3,7 @@
 #include "../include/storage.hpp"
 #include <iostream>
 
+//populates the PeerEndpoint struct with arg string
 void parse_endpoint(const std::string& arg, PeerEndpoint& out) {
     std::size_t colon = arg.rfind(':');
     if (colon == std::string::npos || colon == 0 || colon == arg.size() - 1) {
@@ -28,6 +29,7 @@ void parse_endpoint(const std::string& arg, PeerEndpoint& out) {
     return;
 }
 
+//argc-argv mess
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         std::cerr << "Usage:\n"

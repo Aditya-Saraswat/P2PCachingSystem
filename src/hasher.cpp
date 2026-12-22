@@ -12,6 +12,7 @@
 
 namespace fs = std::filesystem;
 
+//Checks if hash is valid (simple rules only)
 bool is_valid_sha256(const std::string& hash) {
     if(hash.size()!=64) return false;
 
@@ -24,6 +25,7 @@ bool is_valid_sha256(const std::string& hash) {
     return true;
 }
 
+//generates hash digest of the file
 std::string sha256_file(const fs::path& filepath) {
     std::ifstream file(filepath, std::ios::binary);
     if (!file) {
